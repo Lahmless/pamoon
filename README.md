@@ -156,6 +156,52 @@ Plain CNN1D는 발표 결과에서 가장 높은 AUC와 가장 낮은 EER을 기
 
 이 평가는 동일한 등록 인물의 다른 기록을 나누어 비교하는 closed-set, record 단위 조건입니다. 미등록 사용자 판별, 다른 장치·시점·활동 상태와 일반 사용자 집단의 성능을 입증하지 않습니다.
 
+### 처음 보는 사람 재평가
+
+2026년 12월에 ECG-ID Database v1.0.0의 90명 데이터로 네 모델을 다시 학습하고, 테스트할 사람을 학습과 검증에서 모두 제외한 사람 단위 5-fold로 평가했습니다. 심박 하나씩 비교했으며, 같은 사람 쌍은 서로 다른 기록에서만 뽑고 두 조건에 똑같은 쌍을 사용했습니다. EER은 낮을수록 좋습니다.
+
+<table align="center">
+  <thead>
+    <tr>
+      <th align="center" width="400">모델</th>
+      <th align="center" width="400">학습에 있던 사람 EER</th>
+      <th align="center" width="400">처음 보는 사람 EER</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">ResNet1D</td>
+      <td align="center">0.0485</td>
+      <td align="center">0.1227</td>
+    </tr>
+    <tr>
+      <td align="center"><strong>Plain CNN1D</strong></td>
+      <td align="center">0.0490</td>
+      <td align="center"><strong>0.1175</strong></td>
+    </tr>
+    <tr>
+      <td align="center">BiLSTM</td>
+      <td align="center">0.0626</td>
+      <td align="center">0.1332</td>
+    </tr>
+    <tr>
+      <td align="center">CNN-BiLSTM</td>
+      <td align="center">0.0561</td>
+      <td align="center">0.1267</td>
+    </tr>
+    <tr>
+      <td align="center">학습 없음(원파형 비교)</td>
+      <td align="center">0.2792</td>
+      <td align="center">0.2792</td>
+    </tr>
+  </tbody>
+</table>
+
+- 발표 조건으로 시드를 바꿔 세 번 다시 학습한 Plain CNN1D의 EER은 0.0356–0.0409로, 발표값 0.0365가 이 범위 안에 있습니다.
+- 처음 보는 사람에게는 오류가 두 배 이상 늘어, 발표 수치를 미등록 사용자의 인증 성능으로 해석하면 안 됩니다.
+- Plain CNN1D와 ResNet1D, CNN-BiLSTM의 차이는 오차 범위 안입니다.
+- fold마다 한 번씩만 학습한 결과이며, 처음 보는 사람 조건은 학습 인원이 72명으로 더 적습니다. 재평가 스크립트와 가중치는 저장소에 포함하지 않았습니다.
+
 ### Galaxy Watch 실측
 
 2026년 6월 Galaxy Watch 6로 17명이 각자 30초 ECG를 두 번 측정해 첫 측정은 등록에, 두 번째 측정은 인증에 사용했습니다. 최종 발표 자료에 기록된 결과는 다음과 같습니다.
@@ -273,7 +319,8 @@ ECG 측정은 Samsung Health Platform과 ECG를 지원하는 실기기가 필요
 - record 단위 분할은 동일 기록의 심박이 여러 분할에 섞이는 것을 막지만, 동일 인물의 서로 다른 기록은 학습과 테스트에 포함될 수 있습니다.
 - 학습은 RR 구간, Web 인증 서버는 R-peak 중심 0.8초 구간을 입력으로 사용해 두 입력 구성이 다릅니다.
 - 기본 인증 임계값 `0.85`는 초기 휴리스틱이며 사용자 집단, 장치와 측정 환경별 보정을 마친 값이 아닙니다.
-- 공개 코드에는 자동화된 테스트가 없으며, Galaxy Watch 실측 원본 데이터와 인증 결과 기록은 공개하지 않습니다.
+- 자동화된 테스트는 기록 분할, 전처리, EER 계산과 다중 심박 유사도 계산만 확인합니다(`python -m unittest discover -s tests`). 모델 학습, Web 서버와 Watch 앱은 포함하지 않습니다.
+- Galaxy Watch 실측 원본 데이터와 인증 결과 기록은 공개하지 않습니다.
 - Web 서버는 개발용 Flask 실행 방식이며 전송 구간 암호화, 운영 배포, 접근 제어와 보안 감사를 제공하지 않습니다.
 - 저장된 ECG, 사용자 정보, 임베딩과 인증 기록은 민감한 생체정보로 취급해야 합니다.
 
